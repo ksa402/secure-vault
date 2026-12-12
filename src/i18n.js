@@ -572,9 +572,7 @@ export function isRTL(lang = activeLang) {
 
 export function t(key, vars) {
   const dict = DICTS[activeLang] || EN;
-  let str = Object.hasOwn(dict, key) ? dict[key] : (Object.hasOwn(EN, key) ? EN[key] : key);
-  if (vars) {
-    for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v ?? ''));
-  }
-  return str;
+  const str = Object.hasOwn(dict, key) ? dict[key] : (Object.hasOwn(EN, key) ? EN[key] : key);
+  if (!vars) return str;
+  return str.replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k] ?? '') : m));
 }

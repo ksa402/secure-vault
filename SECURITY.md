@@ -4,8 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| `1.3.x` | ✅ Actively supported |
-| `< 1.3.0` | ❌ Unsupported — upgrade immediately |
+| `1.4.x` | ✅ Actively supported |
+| `< 1.4.0` | ❌ Unsupported — upgrade immediately |
 
 ## Cryptographic Specification
 

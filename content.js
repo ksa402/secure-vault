@@ -93,9 +93,9 @@
   const dirClass = () => (RTL_SET.has(uiLang) ? ' rtl' : ' ltr');
   const ct = (k, vars) => {
     const d = STR[uiLang] || STR.en;
-    let s = Object.hasOwn(d, k) ? d[k] : STR.en[k] || k;
-    if (vars) for (const [a, v] of Object.entries(vars)) s = s.replaceAll(`{${a}}`, String(v ?? ''));
-    return s;
+    const s = Object.hasOwn(d, k) ? d[k] : STR.en[k] || k;
+    if (!vars) return s;
+    return s.replace(/\{(\w+)\}/g, (m, a) => (Object.hasOwn(vars, a) ? String(vars[a] ?? '') : m));
   };
 
   // ---------- field detection (worldwide languages) ----------
