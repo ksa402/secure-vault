@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>content.js browser tests</title>
+<!--
+  Browser tests for content.js (form destination check, hidden fields, popup fill by id).
+  Run: node tests/browser.test.mjs (launches headless Chrome automatically)
+  The result appears on the page and in window.results.
+-->
+<script>
+// minimal chrome.* mock: content.js asks the "background" for the credential by id
+window.requests = [];
+window.credential = { ok: true, username: 'me@example.com', password: 'S3CRET-PW', scope: null };
+window.chrome = {
+  runtime: {
+    id: 'EXT', lastError: null,
+    sendMessage(m, cb) {
+      requests.push(m);
+      const r = m.type === 'page:credential' ? credential
+        : m.type === 'page:matches' ? { ok: true, items: [{ id: 'acc1', name: 'test', username: 'me@example.com' }] }
+        : { ok: true };
+      setTimeout(() => cb && cb(structuredClone(r)), 0);
+    },
+    onMessage: { addListener(f) { window.extListener = f; } },
+  },
+};
+</script>
+<script src="../content.js"></script>
+<style>body{font:14px system-ui;margin:20px} #stage{min-height:200px} .pass{color:green} .fail{color:#c00}</style>
+</head>
+<body>
+<h1>content.js</h1>
+<pre id="out">running…</pre>
+<div id="stage"></div>
+<script>
+const stage = document.getElementById('stage');
+const fillFromPopup = (focus) => new Promise((res) => {
+  if (focus) document.querySelector(focus).focus();
+  const keep = window.extListener({ type: 'fill', origin: location.origin, id: 'acc1' }, { id: 'EXT' }, res);
+  if (keep !== true) res({ ok: false, reason: 'listener did not wait for the background' });
+});
+const setBase = (href) => {
+  document.querySelector('base')?.remove();
+  if (href) { const b = document.createElement('base'); b.href = href; document.head.prepend(b); }
+};
+const pwValue = () => document.querySelector('#pw')?.value || '';
+
+const LOGIN = (formAttrs = '', extra = '') =>
+  `<form ${formAttrs}><input id="user" type="email" name="email"><input id="pw" type="password">${extra}<button>دخول</button></form>`;
+const PORT = location.port;
+
+// [name, html, expect: 'fill' | 'refuse' | 'no-password', base?, scope?, focus?]
+const cases = [
+  ['ordinary form, no action', LOGIN(), 'fill'],
+  ['action on the same host', LOGIN(`action="/login"`), 'fill'],
+  ['action="javascript:void(0)" (SPA forms)', LOGIN(`action="javascript:void(0)"`), 'fill'],
+  ['action to another site', LOGIN(`action="https://evil.example/steal"`), 'refuse'],
+  ['downgrade https→http is refused, other port refused', LOGIN(`action="http://localhost:9999/x"`), 'refuse'],
+  ['action="mailto:"', LOGIN(`action="mailto:thief@evil.example"`), 'refuse'],
+  ['<input type=image formaction> (not in form.elements)', LOGIN('', `<input type="image" alt="go" formaction="https://evil.example/steal">`), 'refuse'],
+  ['image button outside the form, tied with form=', LOGIN(`id="f9"`) + `<input type="image" alt="go" form="f9" formaction="https://evil.example/steal">`, 'refuse'],
+  ['form.elements clobbered by name="elements"', LOGIN('', `<input name="elements"><input name="elements"><button formaction="https://evil.example/steal">x</button>`), 'refuse'],
+  ['form.getAttribute clobbered', LOGIN(`action="https://evil.example/steal"`, `<input name="getAttribute">`), 'refuse'],
+  ['action=U+00A0 with injected <base>', LOGIN(`action="&#xA0;"`), 'refuse', 'https://evil.example/'],
+  ['action=" " (ASCII space) with <base>: browser posts to the page itself', LOGIN(`action=" "`), 'fill', 'https://evil.example/'],
+  ['relative action with injected <base>', LOGIN(`action="login"`), 'refuse', 'https://evil.example/'],
+  ['subdomain target refused for a normal entry', LOGIN(`action="http://auth.localhost:${PORT}/login"`), 'refuse'],
+  ['subdomain target allowed for a subdomain entry', LOGIN(`action="http://auth.localhost:${PORT}/login"`), 'fill', null, 'localhost'],
+  ['hidden password field: parent opacity 0', `<form><input id="user" type="email"><div style="opacity:0"><input id="pw" type="password"></div></form>`, 'no-password', null, null, '#user'],
+  ['hidden password field: parent opacity .05', `<form><input id="user" type="email"><div style="opacity:.05"><input id="pw" type="password"></div></form>`, 'no-password', null, null, '#user'],
+  ['hidden password field: parked at left:-9999px', `<form><input id="user" type="email"><input id="pw" type="password" style="position:absolute;left:-9999px"></form>`, 'no-password', null, null, '#user'],
+  ['hidden password field: clipped by overflow:hidden', `<form><input id="user" type="email"><div style="height:1px;overflow:hidden"><div style="height:20px"></div><input id="pw" type="password"></div></form>`, 'no-password', null, null, '#user'],
+  ['hidden password field: clip-path', `<form><input id="user" type="email"><div style="clip-path:inset(50%)"><input id="pw" type="password"></div></form>`, 'no-password', null, null, '#user'],
+  ['visible password field next to the e-mail still fills', `<form><input id="user" type="email"><input id="pw" type="password"></form>`, 'fill', null, null, '#user'],
+  // 1.3.1: fields are picked by the form they belong to, must be on screen and not covered
+  ['M8: decoy password field tied to another form (form=) under a white box',
+    `<form id="login"><input id="user" type="email"><div style="position:relative"><input id="decoy" type="password" form="c"><div style="position:absolute;inset:0;background:#fff"></div></div><input id="pw" type="password"></form><form id="c" action="/comments/publish"></form>`,
+    'fill', null, null, '#user'],
+  ['M8: decoy tied to another form, not covered, before the real field',
+    `<form id="login"><input id="user" type="email"><input id="decoy" type="password" form="c"><input id="pw" type="password"></form><form id="c" action="/comments/publish"></form>`,
+    'fill', null, null, '#user'],
+  ['password field covered by an opaque box', `<form><input id="user" type="email"><div style="position:relative"><input id="pw" type="password"><div style="position:absolute;inset:0;background:#fff"></div></div></form>`, 'no-password', null, null, '#user'],
+  ['covered password field focused directly (e.g. via <label for>)', `<form><input id="user" type="email"><div style="position:relative"><input id="pw" type="password"><div style="position:absolute;inset:0;background:#fff"></div></div></form>`, 'refuse', null, null, '#pw'],
+  ['password field far below the screen (top:99999px)', `<form><input id="user" type="email"><input id="pw" type="password" style="position:absolute;top:99999px"></form>`, 'no-password', null, null, '#user'],
+  ['password field below the screen behind clip-path', `<form><input id="user" type="email"><div style="position:absolute;top:2500px;clip-path:inset(50%)"><input id="pw" type="password"></div></form>`, 'no-password', null, null, '#user'],
+  ['label over the field (floating label) still fills', `<form><input id="user" type="email"><div style="position:relative"><input id="pw" type="password"><label for="pw" style="position:absolute;inset:0">Password</label></div></form>`, 'fill', null, null, '#user'],
+  ['L14: method="get" written on the form', LOGIN(`method="get"`), 'refuse'],
+  ['L14: method=" GET " (case and spaces)', LOGIN(`method=" GET "`), 'refuse'],
+  ['L14: formmethod="get" on a button', LOGIN('', `<button formmethod="get">x</button>`), 'refuse'],
+  ['L14: formmethod="get" on a button outside the form (form=)', LOGIN(`id="f8"`) + `<button form="f8" formmethod="get">x</button>`, 'refuse'],
+  ['L14: method="post" fills', LOGIN(`method="post"`), 'fill'],
+  // 1.3.2 (L15): the text of the password field must actually be drawn
+  ['L15: transparent text', `<form><input id="user" type="email"><input id="pw" type="password" style="color:transparent;background:transparent;border:0"></form>`, 'no-password', null, null, '#user'],
+  ['L15: -webkit-text-fill-color transparent', `<form><input id="user" type="email"><input id="pw" type="password" style="-webkit-text-fill-color:transparent"></form>`, 'no-password', null, null, '#user'],
+  ['L15: font-size 0', `<form><input id="user" type="email"><input id="pw" type="password" style="font-size:0;height:30px"></form>`, 'no-password', null, null, '#user'],
+  ['L15: filter:opacity(0) on the field', `<form><input id="user" type="email"><input id="pw" type="password" style="filter:opacity(0)"></form>`, 'no-password', null, null, '#user'],
+  ['L15: filter:opacity(5%) on a parent', `<form><input id="user" type="email"><div style="filter:opacity(5%)"><input id="pw" type="password"></div></form>`, 'no-password', null, null, '#user'],
+  ['no false alarm: dialog with drop-shadow, opacity .95 and a transform still fills', `<div style="filter:drop-shadow(0 4px 12px #0005);opacity:.95;transform:translateY(2px) scale(1.01)"><form><input id="user" type="email"><input id="pw" type="password"></form></div>`, 'fill', null, null, '#user'],
+  ['no false alarm: small but readable 12px text still fills', `<form><input id="user" type="email"><input id="pw" type="password" style="font-size:12px"></form>`, 'fill', null, null, '#user'],
+];
+
+(async () => {
+  const lines = [];
+  let pass = 0;
+  for (const [name, html, expect, base, scope, focus] of cases) {
+    setBase(base);
+    credential.scope = scope || null;
+    stage.innerHTML = html;
+    const r = await fillFromPopup(focus || '#pw');
+    const got = !r.ok ? 'refuse' : pwValue() === 'S3CRET-PW' ? 'fill' : 'no-password';
+    const decoy = document.querySelector('#decoy');
+    const ok = got === expect && (!decoy || decoy.value === '');
+    if (ok) pass++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'}  ${name}  (expected ${expect}, got ${got}${r.reason ? ': ' + r.reason : ''})`);
+  }
+  setBase(null);
+  stage.innerHTML = '';
+  // the popup never sends the password itself
+  const fillMsgs = requests.filter((m) => m.type === 'page:credential').length;
+  const okIds = fillMsgs === cases.length;
+  if (okIds) pass++;
+  lines.push(`${okIds ? 'PASS' : 'FAIL'}  every popup fill asked the background by id (${fillMsgs}/${cases.length})`);
+  const total = cases.length + 1;
+  lines.push(`\n${pass}/${total} passed`);
+  window.results = { pass, total, lines };
+  const out = document.getElementById('out');
+  out.textContent = lines.join('\n');
+  out.className = pass === total ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

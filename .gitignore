@@ -1,0 +1,26 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Build / Package artifacts
+dist/
+*.zip
+*.crx
+*.pem
+
+# Node / Temp files
+node_modules/
+npm-debug.log*
+*.log
+.env
+.env.*
+
+# Never commit personal vault backups or CSV exports
+*backup*.json
+*UNENCRYPTED*.csv
+*.csv

@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "خزنتي - مدير كلمات مرور محلي",
+  "short_name": "خزنتي",
+  "version": "1.3.2",
+  "description": "مدير كلمات مرور محلي بالكامل: تشفير AES-256 وPBKDF2، تعبئة تلقائية، واستيراد CSV. بدون إنترنت وبدون سيرفر.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "alarms", "idle", "activeTab", "offscreen", "clipboardWrite"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_popup": "app.html",
+    "default_title": "خزنتي",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png" }
+  },
+  "options_page": "manager.html",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "commands": {
+    "fill-login": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "عرض حسابات الموقع الحالي للتعبئة"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; connect-src 'none'"
+  }
+}
