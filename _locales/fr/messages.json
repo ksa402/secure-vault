@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "Gestionnaire de mots de passe 100 % local hors ligne : AES-256-GCM + PBKDF2, remplissage sécurisé et sauvegardes chiffrées."
+  },
+  "cmdFill": {
+    "message": "Afficher les comptes enregistrés pour ce site"
+  }
+}

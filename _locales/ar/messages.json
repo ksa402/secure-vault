@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "مدير كلمات مرور محلي بالكامل بدون إنترنت: تشفير AES-256-GCM وPBKDF2، تعبئة آمنة، ونسخ احتياطي مشفّر."
+  },
+  "cmdFill": {
+    "message": "عرض حسابات الموقع الحالي للتعبئة"
+  }
+}

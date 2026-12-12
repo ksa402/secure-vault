@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "100% 로컬 오프라인 비밀번호 관리자: AES-256-GCM + PBKDF2 암호화, 안전한 자동 완성 및 암호화 백업."
+  },
+  "cmdFill": {
+    "message": "현재 사이트에 저장된 계정 표시"
+  }
+}

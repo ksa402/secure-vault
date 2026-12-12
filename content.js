@@ -28,10 +28,80 @@
       }
     });
 
-  // ---------- field detection ----------
+  // ---------- i18n (syncs with extension language or browser locale; English fallback) ----------
+  const RTL_SET = new Set(['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'ug', 'yi', 'dv']);
+  const STR = {
+    en: {
+      brand: 'Secure Vault', close: 'Close (Esc)', noUser: '(no username)',
+      locked: 'Vault is locked. Unlock it from the extension icon, then return to this field.',
+      empty: 'No saved accounts for this site.',
+      notFilled: 'Not filled: {r}',
+      pwHidden: 'password field is not fully visible',
+      userOnly: 'Filled username only: password field is not visible. Scroll to it and click it.',
+      badTarget: 'invalid form target',
+      badProto: 'form sends password outside site ({p})',
+      httpDown: 'form sends password unencrypted (http)',
+      otherSite: 'form sends password to another site: {h}',
+      otherPort: 'form sends password to another port: {h}',
+      formGet: 'form sends password in the URL (GET)',
+      btnGet: 'a form button sends password in the URL (GET)',
+      saveNew: 'Save password {w} for {h}?',
+      saveUpd: 'Update saved password {w} for {h}?',
+      saveLock: 'Vault is locked, so this password was not buffered in memory. Unlock the vault and sign in again to save it.',
+      ok: 'OK', save: 'Save', update: 'Update', notNow: 'Not now', never: 'Never for this site',
+    },
+    ar: {
+      brand: 'Secure Vault', close: 'إغلاق (Esc)', noUser: '(بدون اسم مستخدم)',
+      locked: 'الخزنة مقفلة. افتحها من أيقونة الإضافة ثم ارجع لهذي الخانة.',
+      empty: 'ما فيه حسابات محفوظة لهذا الموقع.',
+      notFilled: 'ما عبّيت: {r}',
+      pwHidden: 'خانة كلمة المرور مو ظاهرة بالكامل',
+      userOnly: 'عبّيت اسم المستخدم بس: خانة كلمة المرور مو ظاهرة. مرّر لها واضغط عليها.',
+      badTarget: 'وجهة النموذج غير صالحة',
+      badProto: 'النموذج يرسل كلمة المرور خارج الموقع ({p})',
+      httpDown: 'النموذج يرسل كلمة المرور بدون تشفير (http)',
+      otherSite: 'النموذج يرسل كلمة المرور لموقع ثاني: {h}',
+      otherPort: 'النموذج يرسل كلمة المرور لمنفذ ثاني: {h}',
+      formGet: 'النموذج يرسل كلمة المرور داخل الرابط (GET)',
+      btnGet: 'زر في النموذج يرسل كلمة المرور داخل الرابط (GET)',
+      saveNew: 'حفظ كلمة مرور {w} لموقع {h}؟',
+      saveUpd: 'تحديث كلمة مرور {w} المحفوظة لموقع {h}؟',
+      saveLock: 'الخزنة مقفلة، فما حفظت كلمة المرور هذي (ما نخلّي كلمات مرور مكشوفة في الذاكرة والخزنة مقفلة). افتح الخزنة من أيقونة الإضافة وسجّل دخولك مرة ثانية عشان تحفظها.',
+      ok: 'حسنًا', save: 'حفظ', update: 'تحديث', notNow: 'ليس الآن', never: 'أبدًا لهذا الموقع',
+    },
+    es: { locked: 'La bóveda está bloqueada. Desbloquéala desde el icono.', empty: 'No hay cuentas guardadas para este sitio.', saveNew: '¿Guardar contraseña {w} para {h}?', saveUpd: '¿Actualizar contraseña {w} para {h}?', save: 'Guardar', update: 'Actualizar', notNow: 'Ahora no', never: 'Nunca para este sitio' },
+    fr: { locked: 'Le coffre est verrouillé. Déverrouillez-le depuis l’icône.', empty: 'Aucun compte enregistré pour ce site.', saveNew: 'Enregistrer le mot de passe {w} pour {h} ?', saveUpd: 'Mettre à jour le mot de passe {w} pour {h} ?', save: 'Enregistrer', update: 'Mettre à jour', notNow: 'Pas maintenant', never: 'Jamais pour ce site' },
+    de: { locked: 'Der Tresor ist gesperrt. Entsperre ihn über das Erweiterungssymbol.', empty: 'Keine Konten für diese Website gespeichert.', saveNew: 'Passwort {w} für {h} speichern?', saveUpd: 'Passwort {w} für {h} aktualisieren?', save: 'Speichern', update: 'Aktualisieren', notNow: 'Nicht jetzt', never: 'Nie für diese Seite' },
+    zh: { locked: '保险库已锁定。请点击扩展图标解锁。', empty: '此网站没有已保存的账号。', saveNew: '保存 {h} 的密码 {w}？', saveUpd: '更新 {h} 的密码 {w}？', save: '保存', update: '更新', notNow: '暂不', never: '此网站永不保存' },
+    ja: { locked: '保管庫はロックされています。拡張機能アイコンから解除してください。', empty: 'このサイトに保存されたアカウントはありません。', saveNew: '{h} のパスワード {w} を保存しますか？', saveUpd: '{h} のパスワード {w} を更新しますか？', save: '保存', update: '更新', notNow: '今はしない', never: 'このサイトでは保存しない' },
+    ko: { locked: '보관함이 잠겨 있습니다. 확장 프로그램 아이콘에서 잠금을 해제하세요.', empty: '이 사이트에 저장된 계정이 없습니다.', saveNew: '{h}의 비밀번호 {w}을(를) 저장할까요?', saveUpd: '{h}의 비밀번호 {w}을(를) 업데이트할까요?', save: '저장', update: '업데이트', notNow: '나중에', never: '이 사이트에서 저장 안 함' },
+    ru: { locked: 'Хранилище заблокировано. Разблокируйте его через значок расширения.', empty: 'Для этого сайта нет сохранённых аккаунтов.', saveNew: 'Сохранить пароль {w} для {h}?', saveUpd: 'Обновить пароль {w} для {h}?', save: 'Сохранить', update: 'Обновить', notNow: 'Не сейчас', never: 'Никогда для этого сайта' },
+    pt: { locked: 'O cofre está bloqueado. Desbloqueie pelo ícone da extensão.', empty: 'Nenhuma conta salva para este site.', saveNew: 'Salvar senha {w} para {h}?', saveUpd: 'Atualizar senha {w} para {h}?', save: 'Salvar', update: 'Atualizar', notNow: 'Agora não', never: 'Nunca para este site' },
+    tr: { locked: 'Kasa kilitli. Uzantı simgesinden kilidi açın.', empty: 'Bu site için kayıtlı hesap yok.', saveNew: '{h} için {w} parolası kaydedilsin mi?', saveUpd: '{h} için {w} parolası güncellensin mi?', save: 'Kaydet', update: 'Güncelle', notNow: 'Şimdi değil', never: 'Bu site için asla' },
+    hi: { locked: 'वॉल्ट लॉक है। एक्सटेंशन आइकन से अनलॉक करें।', empty: 'इस साइट के लिए कोई सहेजा गया खाता नहीं है।', saveNew: '{h} के लिए पासवर्ड {w} सहेजें?', saveUpd: '{h} के लिए पासवर्ड {w} अपडेट करें?', save: 'सहेजें', update: 'अपडेट करें', notNow: 'अभी नहीं', never: 'इस साइट के लिए कभी नहीं' },
+    id: { locked: 'Brankas terkunci. Buka kunci dari ikon ekstensi.', empty: 'Tidak ada akun tersimpan untuk situs ini.', saveNew: 'Simpan kata sandi {w} untuk {h}?', saveUpd: 'Perbarui kata sandi {w} untuk {h}?', save: 'Simpan', update: 'Perbarui', notNow: 'Nanti', never: 'Jangan pernah untuk situs ini' },
+    it: { locked: 'Cassaforte bloccata. Sbloccala dall’icona dell’estensione.', empty: 'Nessun account salvato per questo sito.', saveNew: 'Salvare la password {w} per {h}?', saveUpd: 'Aggiornare la password {w} per {h}?', save: 'Salva', update: 'Aggiorna', notNow: 'Non ora', never: 'Mai per questo sito' },
+    ur: { locked: 'والٹ مقفل ہے۔ ایکسٹینشن آئیکن سے اسے کھولیں۔', empty: 'اس سائٹ کے لیے کوئی محفوظ اکاؤنٹ نہیں ہے۔', saveNew: '{h} کے لیے پاس ورڈ {w} محفوظ کریں؟', saveUpd: '{h} کے لیے پاس ورڈ {w} اپ ڈیٹ کریں؟', save: 'محفوظ کریں', update: 'اپ ڈیٹ کریں', notNow: 'ابھی نہیں', never: 'اس سائٹ کے لیے کبھی نہیں' },
+    fa: { locked: 'گاوصندوق قفل است. از آیکون افزونه آن را باز کنید.', empty: 'هیچ حسابی برای این سایت ذخیره نشده است.', saveNew: 'ذخیره رمز عبور {w} برای {h}؟', saveUpd: 'به‌روزرسانی رمز عبور {w} برای {h}؟', save: 'ذخیره', update: 'به‌روزرسانی', notNow: 'فعلاً نه', never: 'هرگز برای این سایت' },
+  };
+  const pickLang = (raw) => {
+    const b = String(raw || '').toLowerCase().split(/[-_]/)[0];
+    return Object.hasOwn(STR, b) ? b : 'en';
+  };
+  let uiLang = pickLang((typeof chrome !== 'undefined' && chrome.i18n?.getUILanguage?.()) || navigator.language);
+  const setUiLang = (l) => { if (l) uiLang = pickLang(l); };
+  const dirClass = () => (RTL_SET.has(uiLang) ? ' rtl' : ' ltr');
+  const ct = (k, vars) => {
+    const d = STR[uiLang] || STR.en;
+    let s = Object.hasOwn(d, k) ? d[k] : STR.en[k] || k;
+    if (vars) for (const [a, v] of Object.entries(vars)) s = s.replaceAll(`{${a}}`, String(v ?? ''));
+    return s;
+  };
+
+  // ---------- field detection (worldwide languages) ----------
   const TEXTY = ['text', 'email', 'tel', 'search'];
-  const USER_RE = /user|email|e-mail|mail|login|account|phone|mobile|identifier|nid|iqama|اسم|بريد|جوال|هوية|المستخدم/i;
-  const SUBMIT_RE = /log ?in|sign ?in|submit|continue|next|enter|دخول|الدخول|تسجيل|متابعة|التالي|استمرار|إرسال/i;
+  const USER_RE = /user|email|e-mail|mail|login|account|phone|mobile|identifier|nid|iqama|usuario|correo|cuenta|identifiant|courriel|benutzer|konto|utente|usu[áa]rio|kullan[ıi]c[ıi]|eposta|pengguna|gebruiker|u[żz]ytkownik|t[àa]i kho[ảa]n|اسم|بريد|جوال|هوية|المستخدم|نام کاربری|ایمیل|صارف|логин|почт|пользователь|аккаунт|телефон|用户名|账号|邮箱|手机|ユーザー|メール|アカウント|아이디|이메일|계정|उपयोगकर्ता|ईमेल|משתמש|דוא/i;
+  const SUBMIT_RE = /log ?in|sign ?in|submit|continue|next|enter|entrar|iniciar|acceder|siguiente|connexion|connecter|suivant|anmelden|einloggen|weiter|accedi|avanti|giri[şs]|devam|masuk|lanjut|inloggen|zaloguj|[đd][ăa]ng nh[ậa]p|دخول|الدخول|تسجيل|متابعة|التالي|استمرار|إرسال|ورود|ادامه|لاگ ان|войти|вход|далее|продолжить|登录|登陆|登入|提交|下一步|ログイン|サインイン|次へ|로그인|계속|다음|लॉगिन|साइन इन|जारी|התחבר|כניסה/i;
 
   const typeOf = (el) => (getAttr(el, 'type') || 'text').toLowerCase();
   const isPw = (el) => el instanceof HTMLInputElement && el.type === 'password';
@@ -149,17 +219,17 @@
     if (v === '') return null;
     let a;
     // resolve exactly as the browser will: against document.baseURI, so an injected <base href> counts
-    try { a = new URL(v, document.baseURI); } catch { return 'وجهة النموذج غير صالحة'; }
+    try { a = new URL(v, document.baseURI); } catch { return ct('badTarget'); }
     // javascript: runs inside this same page (a script there could read the field anyway); anything
     // else that is not http(s) (mailto:, data:, ftp: ...) carries the password off the page
     if (a.protocol === 'javascript:') return null;
-    if (a.protocol !== 'http:' && a.protocol !== 'https:') return `النموذج يرسل كلمة المرور خارج الموقع (${a.protocol})`;
-    if (location.protocol === 'https:' && a.protocol === 'http:') return 'النموذج يرسل كلمة المرور بدون تشفير (http)';
+    if (a.protocol !== 'http:' && a.protocol !== 'https:') return ct('badProto', { p: a.protocol });
+    if (location.protocol === 'https:' && a.protocol === 'http:') return ct('httpDown');
     const to = bareHost(a.hostname);
     const sameHost = to === bareHost(location.hostname) || (scope && (to === scope || to.endsWith('.' + scope)));
-    if (!sameHost) return `النموذج يرسل كلمة المرور لموقع ثاني: ${a.hostname}`;
+    if (!sameHost) return ct('otherSite', { h: a.hostname });
     // the same port (an http page posting to https on the default port is fine: both are '')
-    if (a.port !== location.port) return `النموذج يرسل كلمة المرور لمنفذ ثاني: ${a.host}`;
+    if (a.port !== location.port) return ct('otherPort', { h: a.host });
     return null;
   }
 
@@ -173,10 +243,10 @@
     // a form without method= is "get" by default, and that is how most sites that log in with
     // fetch() look: only a method=get written out on purpose is refused (it puts the password in the URL)
     const isGet = (el, attr) => (getAttr(el, attr) || '').replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '').toLowerCase() === 'get';
-    if (isGet(f, 'method')) return 'النموذج يرسل كلمة المرور داخل الرابط (GET)';
+    if (isGet(f, 'method')) return ct('formGet');
     for (const b of qsa(document, '[formaction],[formmethod]')) {
       if (b.form !== f) continue;
-      if (isGet(b, 'formmethod')) return 'زر في النموذج يرسل كلمة المرور داخل الرابط (GET)';
+      if (isGet(b, 'formmethod')) return ct('btnGet');
       const p = hasAttrSafe(b, 'formaction') && targetProblem(getAttr(b, 'formaction'), scope);
       if (p) return p;
     }
@@ -187,7 +257,7 @@
     let pw = null, user = null, hiddenPw = false;
     if (anchor && isPw(anchor)) {
       // the field you clicked must itself be visible (a <label for=...> can focus a hidden one)
-      if (!onTop(anchor)) return { ok: false, reason: 'ما عبّيت: خانة كلمة المرور مو ظاهرة بالكامل' };
+      if (!onTop(anchor)) return { ok: false, reason: ct('notFilled', { r: ct('pwHidden') }) };
       pw = anchor;
       user = userFieldFor(pw);
     } else {
@@ -201,12 +271,12 @@
       if (!user && !pw) user = qsa(document, 'input').find((i) => looksLikeUser(i) && isVisible(i)) || null;
     }
     const problem = formTargetProblem(pw, scope) || formTargetProblem(user, scope);
-    if (problem) return { ok: false, reason: 'ما عبّيت: ' + problem };
+    if (problem) return { ok: false, reason: ct('notFilled', { r: problem }) };
     if (user && username) setValue(user, username);
     if (pw && password) setValue(pw, password);
     if (pw) pw.focus();
     // a password field exists but is off screen or covered: never write into it blind
-    if (hiddenPw) return { ok: true, reason: 'عبّيت اسم المستخدم بس: خانة كلمة المرور مو ظاهرة. مرّر لها واضغط عليها.' };
+    if (hiddenPw) return { ok: true, reason: ct('userOnly') };
     return { ok: true };
   }
 
@@ -230,7 +300,8 @@
     st.textContent = `
       *{box-sizing:border-box;font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
       .menu,.bar{position:fixed;background:#16181d;color:#eef0f4;border:1px solid #2f3440;border-radius:10px;
-        box-shadow:0 8px 28px rgba(0,0,0,.35);direction:rtl;font-size:13px;line-height:1.4}
+        box-shadow:0 8px 28px rgba(0,0,0,.35);direction:ltr;font-size:13px;line-height:1.4}
+      .rtl{direction:rtl}.ltr{direction:ltr}
       .menu{min-width:240px;max-width:340px;padding:6px}
       .head{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 6px;color:#9aa3b2;font-size:12px}
       .x{all:unset;cursor:pointer;color:#9aa3b2;padding:0 6px;font-size:16px}
@@ -324,6 +395,7 @@
   async function openMenu(anchor, { force = false } = {}) {
     const res = await send({ type: 'page:matches' });
     if (!res.ok) return;
+    if (res.lang) setUiLang(res.lang);
     if (document.activeElement !== anchor && !force) return;
     if (res.locked) {
       // remind once per page, and only on password fields, so it never gets in the way
@@ -333,22 +405,22 @@
 
     closeMenu();
     const root = ui();
-    menu = el('div', 'menu');
+    menu = el('div', 'menu' + dirClass());
     menuAnchor = anchor;
-    const head = el('div', 'head', 'خزنتي');
+    const head = el('div', 'head', ct('brand'));
     const x = el('button', 'x', '×');
-    x.title = 'إغلاق (Esc)';
+    x.title = ct('close');
     x.addEventListener('click', closeMenu);
     head.append(x);
     menu.append(head);
     // keep focus in the page field while clicking inside the menu
     menu.addEventListener('mousedown', (e) => e.preventDefault());
 
-    if (res.locked) menu.append(el('div', 'msg', 'الخزنة مقفلة. افتحها من أيقونة الإضافة ثم ارجع لهذي الخانة.'));
-    else if (!res.items.length) menu.append(el('div', 'msg', 'ما فيه حسابات محفوظة لهذا الموقع.'));
+    if (res.locked) menu.append(el('div', 'msg', ct('locked')));
+    else if (!res.items.length) menu.append(el('div', 'msg', ct('empty')));
     for (const it of res.items) {
       const b = el('button', 'item');
-      b.append(el('div', 'u', it.username || '(بدون اسم مستخدم)'), el('div', 'n', it.name));
+      b.append(el('div', 'u', it.username || ct('noUser')), el('div', 'n', it.name));
       b.addEventListener('click', async (e) => {
         // only a real click on a menu that is actually visible can trigger a fill
         if (!e.isTrusted || !menuGuard?.ok()) return;
@@ -356,6 +428,7 @@
         closeMenu();
         const c = await send({ type: 'page:credential', id: it.id });
         if (!c.ok) return;
+        if (c.lang) setUiLang(c.lang);
         const r = fill(anchorNow, c);
         if (r.reason) notice(r.reason);
       });
@@ -462,7 +535,7 @@
 
   // short message from the extension, shown inside our closed shadow root
   function notice(text) {
-    const n = el('div', 'bar', text);
+    const n = el('div', 'bar' + dirClass(), text);
     ui().append(n);
     setTimeout(() => { n.remove(); dropUiIfEmpty(); }, 6000);
   }
@@ -471,6 +544,7 @@
   let bar = null, barGuard = null;
   async function checkPending() {
     const r = await send({ type: 'page:pending' });
+    if (r.lang) setUiLang(r.lang);
     if (r.ok && r.pending) showBar(r.pending);
   }
 
@@ -478,12 +552,12 @@
     barGuard?.stop();
     bar?.remove();
     const root = ui();
-    bar = el('div', 'bar');
-    const who = p.username ? `«${p.username}»` : '';
+    bar = el('div', 'bar' + dirClass());
+    const who = p.username ? `"${p.username}"` : '';
     const text = {
-      new: `حفظ كلمة مرور ${who} لموقع ${p.host}؟`,
-      update: `تحديث كلمة مرور ${who} المحفوظة لموقع ${p.host}؟`,
-      locked: `الخزنة مقفلة، فما حفظت كلمة المرور هذي (ما نخلّي كلمات مرور مكشوفة في الذاكرة والخزنة مقفلة). افتح الخزنة من أيقونة الإضافة وسجّل دخولك مرة ثانية عشان تحفظها.`,
+      new: ct('saveNew', { w: who, h: p.host }),
+      update: ct('saveUpd', { w: who, h: p.host }),
+      locked: ct('saveLock', { h: p.host }),
     }[p.kind];
     bar.append(el('div', 't', text));
     const btns = el('div', 'b');
@@ -499,11 +573,11 @@
       });
       btns.append(b);
     };
-    if (p.kind === 'locked') act('حسنًا', null, true);
+    if (p.kind === 'locked') act(ct('ok'), null, true);
     else {
-      act(p.kind === 'update' ? 'تحديث' : 'حفظ', 'save', true);
-      act('ليس الآن', 'dismiss');
-      act('أبدًا لهذا الموقع', 'never');
+      act(p.kind === 'update' ? ct('update') : ct('save'), 'save', true);
+      act(ct('notNow'), 'dismiss');
+      act(ct('never'), 'never');
     }
     bar.append(btns);
     root.append(bar);
@@ -521,6 +595,7 @@
       const a = document.activeElement;
       const anchor = a && isLoginField(a) ? a : null;
       send({ type: 'page:credential', id: msg.id }).then((c) => {
+        if (c.lang) setUiLang(c.lang);
         const r = c.ok ? fill(anchor, c) : { ok: false, reason: c.error };
         // also in the page: the popup (and its message) closes as soon as you click the page
         if (c.ok && r.reason) notice(r.reason);

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "Полностью локальный офлайн-менеджер паролей: AES-256-GCM + PBKDF2, защищённое автозаполнение и шифрованные копии."
+  },
+  "cmdFill": {
+    "message": "Показать сохранённые аккаунты для текущего сайта"
+  }
+}

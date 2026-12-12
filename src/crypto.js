@@ -2,6 +2,8 @@
 // derives a 256-bit AES-GCM key from the master password. Every encryption uses a
 // fresh random 96-bit IV; GCM's auth tag detects a wrong password or tampering.
 
+import { t } from './i18n.js';
+
 const te = new TextEncoder();
 const td = new TextDecoder();
 
@@ -73,18 +75,18 @@ export async function sealVault(key, kdf, vault) {
 }
 
 export async function openVaultBlob(password, blob) {
-  if (!blob || blob.v !== 1 || !blob.kdf || blob.kdf.name !== 'PBKDF2-SHA256') throw new Error('صيغة الخزنة غير معروفة');
+  if (!blob || blob.v !== 1 || !blob.kdf || blob.kdf.name !== 'PBKDF2-SHA256') throw new Error(t('errUnknownFormat'));
   const iterations = Number(blob.kdf.iterations);
-  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > KDF_MAX_ITERATIONS) throw new Error('إعدادات التشفير في الملف ضعيفة أو تالفة');
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > KDF_MAX_ITERATIONS) throw new Error(t('errWeakKdf'));
   let salt;
   try { salt = b64.dec(String(blob.kdf.salt)); } catch { salt = new Uint8Array(0); }
-  if (salt.length < 16 || salt.length > 64) throw new Error('إعدادات التشفير في الملف ضعيفة أو تالفة');
+  if (salt.length < 16 || salt.length > 64) throw new Error(t('errWeakKdf'));
   const key = await deriveKey(password, salt, iterations);
   let vault;
   try {
     vault = await decryptJSON(key, blob);
   } catch {
-    throw new Error('كلمة المرور الرئيسية غير صحيحة');
+    throw new Error(t('errWrongMaster'));
   }
   return { key, vault };
 }

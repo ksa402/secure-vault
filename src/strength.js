@@ -2,6 +2,8 @@
 // attacker with a copy of the vault would have to guess, not what "looks" complex.
 // Repeats, keyboard runs, sequences and common words count for almost nothing.
 
+import { t } from './i18n.js';
+
 const COMMON = [
   'password', 'passw0rd', 'p@ssword', 'p@ssw0rd', 'qwerty', 'azerty', 'asdf', 'zxcv', 'admin', 'administrator',
   'welcome', 'letmein', 'iloveyou', 'monkey', 'dragon', 'master', 'login', 'football', 'baseball', 'soccer',
@@ -15,19 +17,27 @@ const COMMON = [
   // seasons and months: the usual "Summer2025!"
   'summer', 'winter', 'spring', 'autumn', 'january', 'february', 'march', 'april', 'june', 'july',
   'august', 'september', 'october', 'november', 'december',
+  // global common weak words (ES, FR, DE, RU, TR, PT, ZH pinyin)
+  'contraseña', 'contrasena', 'motdepasse', 'passwort', 'geheim', 'пароль', 'привет', 'любовь',
+  'parola', 'sifre', 'şifre', 'senha', 'woaini', 'nihao',
 ];
 const ROWS = [
   '`1234567890-=', '~!@#$%^&*()_+', 'qwertyuiop[]', 'asdfghjkl;\'', 'zxcvbnm,./', 'abcdefghijklmnopqrstuvwxyz', '01234567890',
+  // AZERTY & QWERTZ
+  'azertyuiop', 'qsdfghjklm', 'wxcvbn', 'qwertzuiop', 'yxcvbnm',
+  // Russian ЙЦУКЕН and Cyrillic alphabet
+  'йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбю', 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
   // Arabic keyboard rows and alphabet order, plus Arabic-Indic digits
   'ذ١٢٣٤٥٦٧٨٩٠', 'ضصثقفغعهخحجد', 'شسيبلاتنمكط', 'ئءؤرلاىةوزظ', 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', '٠١٢٣٤٥٦٧٨٩',
 ];
 
-// The keyboard as a grid (English and Arabic, same physical keys), so that walks down the columns
-// and diagonals ("1qaz2wsx", "1q2w3e4r") count as patterns too, not only walks along a row.
+// The keyboard as a grid (English, Arabic, and Russian, same physical keys), so that walks down
+// columns and diagonals ("1qaz2wsx", "1q2w3e4r") count as patterns too, not only along a row.
 // x is the key's horizontal position: each row starts a bit further right than the one above.
 const GRID = {
   L: ['`1234567890-=', 'qwertyuiop[]\\', "asdfghjkl;'", 'zxcvbnm,./'],
   A: ['ذ1234567890-=', 'ضصثقفغعهخحجد', 'شسيبلاتنمكط', ['ئ', 'ء', 'ؤ', 'ر', '', 'ى', 'ة', 'و', 'ز', 'ظ']], // '' = the lam-alef key
+  R: ['ё1234567890-=', 'йцукенгшщзхъ\\', 'фывапролджэ', 'ячсмитьбю.'],
 };
 const ROW_X = [0, 1.5, 1.75, 2.25];
 const KEYPOS = new Map(); // char -> [[layout, row, x], ...]
@@ -88,9 +98,9 @@ const MARK = '\u0000';
 export function assessMaster(pw) {
   pw = String(pw ?? '').normalize('NFC');
   const reasons = [];
-  if (pw.length < 12) reasons.push('12 حرف على الأقل');
-  if (!pw.trim()) return { ok: false, bits: 0, label: 'ضعيفة', reasons: ['كلمة المرور فاضية أو مسافات بس'] };
-  if (new Set(pw).size < 6) reasons.push('فيها حروف مكررة كثير');
+  if (pw.length < 12) reasons.push(t('pwMinLen'));
+  if (!pw.trim()) return { ok: false, bits: 0, label: t('strengthWeak'), reasons: [t('pwEmpty')] };
+  if (new Set(pw).size < 6) reasons.push(t('pwRepeats'));
 
   // 1. common words and years, found anywhere, cost almost nothing. Also in their "leet" spelling
   //    (P@$$w0rd, S3cr3t): the same words are searched in copies with symbols read back as letters
@@ -136,8 +146,8 @@ export function assessMaster(pw) {
   bits = Math.min(bits, [...whole].length * 5);
   bits = Math.round(bits);
 
-  if (bits < 60) reasons.push('سهلة التخمين: أطولها، أو استخدم جملة من 4 كلمات أو أكثر، أو اضغط «اقترح عبارة مرور»');
-  const label = bits < 60 ? 'ضعيفة' : bits < 80 ? 'متوسطة' : 'قوية';
+  if (bits < 60) reasons.push(t('pwEasy'));
+  const label = bits < 60 ? t('strengthWeak') : bits < 80 ? t('strengthMedium') : t('strengthStrong');
   return { ok: reasons.length === 0, bits, label, reasons };
 }
 
@@ -148,5 +158,5 @@ export function suggestPassphrase(generate) {
     const p = generate();
     if (assessMaster(p).ok) return p;
   }
-  throw new Error('تعذّر توليد عبارة مرور');
+  throw new Error(t('errGenPhrase'));
 }

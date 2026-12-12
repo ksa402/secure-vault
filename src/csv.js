@@ -2,6 +2,7 @@
 // Bitwarden and most password managers (columns are matched by name).
 
 import { parseUrl } from './match.js';
+import { t } from './i18n.js';
 
 export function parseCSV(text) {
   text = String(text).replace(/^﻿/, '');
@@ -37,11 +38,11 @@ const COLUMNS = {
 
 export function csvToEntries(text) {
   const rows = parseCSV(text);
-  if (rows.length < 2) return { entries: [], skipped: 0, error: 'الملف فاضي أو ما فيه إلا سطر العناوين' };
+  if (rows.length < 2) return { entries: [], skipped: 0, error: t('errCsvEmpty') };
   const header = rows[0].map((x) => x.trim().toLowerCase());
   const idx = {};
   for (const [k, names] of Object.entries(COLUMNS)) idx[k] = header.findIndex((h) => names.includes(h));
-  if (idx.password < 0) return { entries: [], skipped: 0, error: 'ما لقيت عمود password في الملف' };
+  if (idx.password < 0) return { entries: [], skipped: 0, error: t('errCsvNoPass') };
   const get = (r, k) => (idx[k] >= 0 ? (r[idx[k]] ?? '').trim() : '');
   const entries = [];
   let skipped = 0;
@@ -52,7 +53,7 @@ export function csvToEntries(text) {
     const url = get(r, 'url');
     const host = parseUrl(url)?.host || '';
     entries.push({
-      name: get(r, 'name') || host || url || 'بدون اسم',
+      name: get(r, 'name') || host || url || t('unnamed'),
       url,
       username: get(r, 'username'),
       password,

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "%100 yerel, çevrimdışı parola yöneticisi: AES-256-GCM + PBKDF2, güvenli otomatik doldurma ve şifreli yedekleme."
+  },
+  "cmdFill": {
+    "message": "Mevcut site için kayıtlı hesapları göster"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "100% 本地离线密码管理器：AES-256-GCM + PBKDF2 加密、安全自动填充与加密备份。"
+  },
+  "cmdFill": {
+    "message": "显示当前网站已保存的账号"
+  }
+}

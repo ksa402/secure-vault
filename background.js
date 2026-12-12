@@ -18,8 +18,9 @@
 import { createVaultBlob, openVaultBlob, sealVault, exportKey, importKey, decryptJSON } from './src/crypto.js';
 import { urlMatches, sameSite, parseUrl, hostOf } from './src/match.js';
 import { assessMaster } from './src/strength.js';
+import { t, setLang, getLang, VALID_LANGS } from './src/i18n.js';
 
-const DEFAULT_SETTINGS = { autoLockMinutes: 15, lockOnSystemLock: true, neverSave: [] };
+const DEFAULT_SETTINGS = { autoLockMinutes: 15, lockOnSystemLock: true, neverSave: [], lang: 'auto' };
 const PENDING_TTL = 3 * 60 * 1000;
 const HISTORY_MAX = 10;
 
@@ -39,7 +40,9 @@ async function getBlob() {
 
 async function getSettings() {
   const { settings } = await chrome.storage.local.get('settings');
-  return { ...DEFAULT_SETTINGS, ...(settings || {}) };
+  const merged = { ...DEFAULT_SETTINGS, ...(settings || {}) };
+  setLang(merged.lang);
+  return merged;
 }
 
 // write the session key only if no lock happened since `gen`; a lock that lands while the write
@@ -75,7 +78,7 @@ async function isUnlocked() {
 }
 
 async function requireUnlocked() {
-  if (!(await isUnlocked())) throw new Error('الخزنة مقفلة');
+  if (!(await isUnlocked())) throw new Error(t('errLocked'));
 }
 
 async function lock() {
@@ -137,7 +140,7 @@ function mutate(fn) {
 function cleanEntry(e) {
   const s = (v, max) => String(v ?? '').slice(0, max);
   return {
-    name: s(e.name, 200).trim() || hostOf(e.url) || 'بدون اسم',
+    name: s(e.name, 200).trim() || hostOf(e.url) || t('unnamed'),
     url: s(e.url, 2000).trim(),
     username: s(e.username, 500),
     password: s(e.password, 2000),
@@ -185,7 +188,7 @@ function addEntries(vault, list) {
 async function checkThrottle() {
   const { fails = 0, lastFail = 0 } = await chrome.storage.local.get(['fails', 'lastFail']);
   if (fails >= 5 && now() - lastFail < 30000) {
-    throw new Error(`محاولات كثيرة خاطئة. انتظر ${Math.ceil((30000 - (now() - lastFail)) / 1000)} ثانية`);
+    throw new Error(t('errThrottle', { sec: Math.ceil((30000 - (now() - lastFail)) / 1000) }));
   }
 }
 async function noteFail() {
@@ -194,20 +197,20 @@ async function noteFail() {
 }
 
 // re-check the master password before a sensitive action
-async function verifyMaster(password, message = 'كلمة المرور الرئيسية غير صحيحة') {
+async function verifyMaster(password, message) {
   await checkThrottle();
   try {
     await openVaultBlob(String(password || ''), await getBlob());
   } catch {
     await noteFail();
-    throw new Error(message);
+    throw new Error(message || t('errWrongMaster'));
   }
   await chrome.storage.local.set({ fails: 0 });
 }
 
 function requireStrong(password) {
   const a = assessMaster(password);
-  if (!a.ok) throw new Error('كلمة المرور الرئيسية ضعيفة: ' + a.reasons.join('، '));
+  if (!a.ok) throw new Error(t('errMasterWeak', { reasons: a.reasons.join(', ') }));
 }
 
 // ---------- pending "save this login?" ----------
@@ -279,15 +282,17 @@ async function resolvePending(tabId, action, pageUrl) {
 // ---------- message handlers ----------
 const pageHandlers = {
   async 'page:matches'(msg, sender) {
-    if (!(await isUnlocked())) return { locked: true, items: [] };
-    return { items: entriesForUrl(mem.vault, sender.url).map((e) => ({ id: e.id, name: e.name, username: e.username })) };
+    await getSettings();
+    if (!(await isUnlocked())) return { locked: true, items: [], lang: getLang() };
+    return { items: entriesForUrl(mem.vault, sender.url).map((e) => ({ id: e.id, name: e.name, username: e.username })), lang: getLang() };
   },
   async 'page:credential'(msg, sender) {
+    await getSettings();
     await requireUnlocked();
     const e = mem.vault.entries.find((x) => x.id === msg.id);
-    if (!e || !urlMatches(e.url, sender.url, { subdomains: e.subdomains })) throw new Error('هذا الحساب لا يخص هذا الموقع');
+    if (!e || !urlMatches(e.url, sender.url, { subdomains: e.subdomains })) throw new Error(t('errNotForSite'));
     // scope: where a form may send this password besides the page's own host (subdomain entries only)
-    return { username: e.username, password: e.password, scope: e.subdomains ? hostOf(e.url) : null };
+    return { username: e.username, password: e.password, scope: e.subdomains ? hostOf(e.url) : null, lang: getLang() };
   },
   async 'page:capture'(msg, sender) {
     const u = parseUrl(sender.url);
@@ -305,9 +310,11 @@ const pageHandlers = {
     return {};
   },
   async 'page:pending'(msg, sender) {
-    return { pending: await describePending(sender.tab.id, sender.url) };
+    await getSettings();
+    return { pending: await describePending(sender.tab.id, sender.url), lang: getLang() };
   },
   async 'page:resolve'(msg, sender) {
+    await getSettings();
     return resolvePending(sender.tab.id, msg.action, sender.url);
   },
 };
@@ -318,8 +325,9 @@ const appHandlers = {
   },
   async 'app:setup'({ password }) {
     return exclusive(async () => {
-      if (await getBlob()) throw new Error('الخزنة موجودة مسبقًا');
-      if (typeof password !== 'string') throw new Error('بيانات غير صالحة');
+      await getSettings();
+      if (await getBlob()) throw new Error(t('errVaultExists'));
+      if (typeof password !== 'string') throw new Error(t('errInvalidData'));
       requireStrong(password);
       const gen = lockGen;
       const { key, blob } = await createVaultBlob(password, { entries: [] });
@@ -333,10 +341,11 @@ const appHandlers = {
   async 'app:unlock'({ password }) {
     // one attempt at a time, so parallel guesses cannot all slip past the throttle
     return exclusive(async () => {
+      await getSettings();
       await checkThrottle();
       const gen = lockGen;
       const blob = await getBlob();
-      if (!blob) throw new Error('ما فيه خزنة');
+      if (!blob) throw new Error(t('errNoVault'));
       let opened;
       try {
         opened = await openVaultBlob(String(password || ''), blob);
@@ -346,9 +355,9 @@ const appHandlers = {
       }
       await chrome.storage.local.set({ fails: 0 });
       // the computer was locked (or the lock button pressed) while the key was being derived
-      if (gen !== lockGen) throw new Error('انقفلت الخزنة أثناء الفتح. جرّب مرة ثانية');
+      if (gen !== lockGen) throw new Error(t('errLockedDuringUnlock'));
       mem = { key: opened.key, vault: opened.vault, kdf: blob.kdf };
-      if (!(await setKeyInSession(mem.key, gen))) throw new Error('انقفلت الخزنة أثناء الفتح. جرّب مرة ثانية');
+      if (!(await setKeyInSession(mem.key, gen))) throw new Error(t('errLockedDuringUnlock'));
       return {};
     });
   },
@@ -363,13 +372,13 @@ const appHandlers = {
   async 'app:getSecret'({ id }) {
     await requireUnlocked();
     const e = mem.vault.entries.find((x) => x.id === id);
-    if (!e) throw new Error('الحساب غير موجود');
+    if (!e) throw new Error(t('errEntryNotFound'));
     return { username: e.username, password: e.password, notes: e.notes, history: e.history || [] };
   },
   async 'app:save'({ entry }) {
-    if (!entry || typeof entry !== 'object') throw new Error('بيانات غير صالحة');
+    if (!entry || typeof entry !== 'object') throw new Error(t('errInvalidData'));
     const clean = cleanEntry(entry);
-    if (!clean.password) throw new Error('كلمة المرور فاضية');
+    if (!clean.password) throw new Error(t('errPassEmpty'));
     await mutate((vault) => {
       const existing = entry.id && vault.entries.find((e) => e.id === entry.id);
       if (existing) {
@@ -385,7 +394,7 @@ const appHandlers = {
     return {};
   },
   async 'app:import'({ entries }) {
-    if (!Array.isArray(entries)) throw new Error('بيانات غير صالحة');
+    if (!Array.isArray(entries)) throw new Error(t('errInvalidData'));
     return mutate((vault) => addEntries(vault, entries));
   },
   async 'app:exportBackup'() {
@@ -395,29 +404,32 @@ const appHandlers = {
   async 'app:exportCSV'({ password }) {
     // one master-password check at a time, so parallel guesses cannot all slip past the throttle
     return exclusive(async () => {
+      await getSettings();
       await requireUnlocked();
       const m = mem;
       await verifyMaster(password);
-      if (mem !== m || !m.vault) throw new Error('الخزنة مقفلة');
+      if (mem !== m || !m.vault) throw new Error(t('errLocked'));
       return { entries: m.vault.entries.map((e) => ({ name: e.name, url: e.url, username: e.username, password: e.password, notes: e.notes })) };
     });
   },
   async 'app:importBackup'({ blob, password }) {
+    await getSettings();
     await requireUnlocked();
     const { vault } = await openVaultBlob(String(password || ''), blob);
     return mutate((draft) => addEntries(draft, Array.isArray(vault?.entries) ? vault.entries : []));
   },
   async 'app:changePassword'({ current, next }) {
-    if (typeof next !== 'string') throw new Error('بيانات غير صالحة');
+    await getSettings();
+    if (typeof next !== 'string') throw new Error(t('errInvalidData'));
     requireStrong(next);
     return exclusive(async () => {
       await requireUnlocked();
       const m = mem;
       const gen = lockGen;
-      await verifyMaster(current, 'كلمة المرور الحالية غير صحيحة');
-      if (mem !== m || !m.vault) throw new Error('الخزنة انقفلت أثناء العملية. افتحها وجرّب مرة ثانية');
+      await verifyMaster(current, t('errWrongCurrent'));
+      if (mem !== m || !m.vault) throw new Error(t('errLockedDuringChange'));
       const { key, blob } = await createVaultBlob(next, m.vault);
-      if (mem !== m) throw new Error('الخزنة انقفلت أثناء العملية. افتحها وجرّب مرة ثانية');
+      if (mem !== m) throw new Error(t('errLockedDuringChange'));
       await chrome.storage.local.set({ vault: blob });
       // if the vault was locked in the meantime, it stays locked
       if (mem === m && gen === lockGen) {
@@ -429,7 +441,7 @@ const appHandlers = {
     });
   },
   async 'app:setSettings'({ settings }) {
-    if (!settings || typeof settings !== 'object') throw new Error('بيانات غير صالحة');
+    if (!settings || typeof settings !== 'object') throw new Error(t('errInvalidData'));
     await requireUnlocked();
     const s = await getSettings();
     // a number only: Number(null), Number('') and Number(false) are all 0, which means "never"
@@ -437,6 +449,10 @@ const appHandlers = {
     if (typeof n === 'number' && [1, 5, 15, 30, 60, 240, 0].includes(n)) s.autoLockMinutes = n;
     if (typeof settings.lockOnSystemLock === 'boolean') s.lockOnSystemLock = settings.lockOnSystemLock;
     if (Array.isArray(settings.neverSave)) s.neverSave = settings.neverSave.map((x) => String(x).slice(0, 255)).slice(0, 1000);
+    if (typeof settings.lang === 'string' && VALID_LANGS.has(settings.lang)) {
+      s.lang = settings.lang;
+      setLang(s.lang);
+    }
     await chrome.storage.local.set({ settings: s });
     return { settings: s };
   },
@@ -476,7 +492,7 @@ const NO_ACTIVITY = new Set(['app:status', 'app:lock', 'app:wipe', 'app:clipClea
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
-    if (sender.id !== chrome.runtime.id || !msg || typeof msg.type !== 'string') throw new Error('رفض');
+    if (sender.id !== chrome.runtime.id || !msg || typeof msg.type !== 'string') throw new Error(t('errDenied'));
     const fromExtensionPage = typeof sender.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
     if (fromExtensionPage && Object.hasOwn(appHandlers, msg.type)) {
       const r = await appHandlers[msg.type](msg, sender);
@@ -487,10 +503,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // sandboxed documents (opaque "null" origin) share the site's url but must not act as the site
     const fromWebPage = pageUrl && sender.origin === new URL(sender.url).origin;
     if (fromWebPage && Object.hasOwn(pageHandlers, msg.type)) return pageHandlers[msg.type](msg, sender);
-    throw new Error('طلب غير مسموح');
+    throw new Error(t('errNotAllowed'));
   })().then(
     (r) => sendResponse({ ok: true, ...r }),
-    (e) => sendResponse({ ok: false, error: e?.message || 'خطأ' }),
+    (e) => sendResponse({ ok: false, error: e?.message || t('errGeneric') }),
   );
   return true;
 });

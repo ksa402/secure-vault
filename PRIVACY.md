@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Effective Date:** December 12, 2026  
-**Extension:** Secure Vault (خزنتي)
+**Extension:** Secure Vault
 
 ## Zero Data Collection
 

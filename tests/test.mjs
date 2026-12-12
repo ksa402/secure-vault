@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createVaultBlob, openVaultBlob, sealVault, exportKey, importKey, decryptJSON, generatePassword } from '../src/crypto.js';
 import { csvToEntries, entriesToCSV, parseCSV } from '../src/csv.js';
 import { urlMatches, parseUrl } from '../src/match.js';
+import { t, setLang, getLang, isRTL, LANGUAGES } from '../src/i18n.js';
 
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log('✓', name); };
@@ -14,7 +15,7 @@ await test('vault round-trip and wrong password', async () => {
   assert.ok(!JSON.stringify(blob).includes('p€ss'));
   const opened = await openVaultBlob('correct horse battery', blob);
   assert.deepEqual(opened.vault, vault);
-  await assert.rejects(openVaultBlob('wrong password!!', blob), /غير صحيحة/);
+  await assert.rejects(openVaultBlob('wrong password!!', blob), /incorrect|غير صحيحة/i);
   // session key export/import still decrypts
   const k2 = await importKey(await exportKey(key));
   assert.deepEqual(await decryptJSON(k2, blob), vault);
@@ -32,9 +33,9 @@ await test('tampered ciphertext is rejected', async () => {
 
 await test('weak / malformed KDF params are refused', async () => {
   const { blob } = await createVaultBlob('correct horse battery', { entries: [] }, 100000);
-  await assert.rejects(openVaultBlob('correct horse battery', { ...blob, kdf: { ...blob.kdf, iterations: 1 } }), /ضعيفة/);
-  await assert.rejects(openVaultBlob('correct horse battery', { ...blob, kdf: { ...blob.kdf, salt: Buffer.alloc(128).toString('base64') } }), /ضعيفة/);
-  await assert.rejects(openVaultBlob('x', { v: 2 }), /غير معروفة/);
+  await assert.rejects(openVaultBlob('correct horse battery', { ...blob, kdf: { ...blob.kdf, iterations: 1 } }), /weak|corrupted|ضعيفة/i);
+  await assert.rejects(openVaultBlob('correct horse battery', { ...blob, kdf: { ...blob.kdf, salt: Buffer.alloc(128).toString('base64') } }), /weak|corrupted|ضعيفة/i);
+  await assert.rejects(openVaultBlob('x', { v: 2 }), /unknown|غير معروفة/i);
 });
 
 await test('default KDF is 600k and takes real time', async () => {
@@ -128,6 +129,25 @@ await test('site matching (phishing protection)', () => {
   assert.equal(parseUrl('mailto:user@bank.com'), null);
   assert.equal(parseUrl('localhost:3000')?.port, '3000');
   assert.equal(parseUrl('file:///c:/x'), null);
+});
+
+await test('i18n: global locales, RTL/LTR detection, fallback and safe interpolation', () => {
+  assert.ok(LANGUAGES.length >= 16);
+  assert.equal(setLang('ar'), 'ar');
+  assert.equal(isRTL('ar'), true);
+  assert.equal(isRTL('ur'), true);
+  assert.equal(isRTL('fa'), true);
+  assert.equal(isRTL('en'), false);
+  assert.equal(isRTL('ja'), false);
+  assert.equal(t('errLocked'), 'الخزنة مقفلة');
+  assert.equal(setLang('ja'), 'ja');
+  assert.equal(t('unlockBtn'), 'ロック解除');
+  // unknown locale falls back cleanly to English
+  assert.equal(setLang('xx-INVALID'), 'en');
+  assert.equal(getLang(), 'en');
+  assert.equal(t('errThrottle', { sec: 12 }), 'Too many wrong attempts. Wait 12 seconds');
+  // reset to auto
+  setLang('auto');
 });
 
 console.log(`\n${n} tests passed`);

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "Gerenciador de senhas 100% local e offline: AES-256-GCM + PBKDF2, preenchimento seguro e backups criptografados."
+  },
+  "cmdFill": {
+    "message": "Mostrar contas salvas para o site atual"
+  }
+}

@@ -38,7 +38,8 @@ button.small { padding: 4px 9px; font-size: 12px; }
 .item { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; display: flex; align-items: center; gap: 8px; }
 .item .info { flex: 1; min-width: 0; }
 .item .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.item .user { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: right; }
+.item .user { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: left; }
+html[dir="rtl"] .item .user { text-align: right; }
 .item .btns { display: flex; gap: 2px; flex-shrink: 0; }
 .banner { background: #1e293b; border: 1px solid #334155; border-radius: 9px; padding: 10px; margin-bottom: 10px; }
 .warn { background: #2b1d0a; border: 1px solid #78350f; border-radius: 9px; padding: 10px; color: #fcd34d; font-size: 13px; }

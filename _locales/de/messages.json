@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "100 % lokaler Offline-Passwortmanager: AES-256-GCM + PBKDF2, gehärtetes Autofill und verschlüsselte Sicherungen."
+  },
+  "cmdFill": {
+    "message": "Gespeicherte Konten für diese Website anzeigen"
+  }
+}

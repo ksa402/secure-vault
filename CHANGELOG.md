@@ -1,6 +1,18 @@
 # Changelog
 
-All notable security and functional changes to **Secure Vault (خزنتي)** are documented here.
+All notable security and functional changes to **Secure Vault** are documented here.
+
+## [1.4.0] - 2026-12-12
+
+### Added
+- **Worldwide i18n (16 Languages + Auto LTR/RTL):** Added zero-dependency localization (`src/i18n.js` + Chrome `_locales/*/messages.json` with `default_locale: "en"`) supporting English, Arabic, Spanish, French, German, Simplified Chinese, Japanese, Korean, Russian, Portuguese, Turkish, Hindi, Indonesian, Italian, Urdu, and Persian, with automatic browser-locale detection, English fallback for all other locales, live in-app language switching in Settings, and automatic RTL/LTR layout adaptation across extension pages and in-page closed Shadow DOM menus.
+- **Global Login Form Detection (`content.js`):** Expanded username/email and submit button detection patterns across Latin, Arabic, Persian, Urdu, Cyrillic, Chinese, Japanese, Korean, Devanagari, and Hebrew web pages.
+- **Global Master Password Hardening (`src/strength.js`):** Added Russian (ЙЦУКЕН) 2D keyboard adjacency grid, AZERTY/QWERTZ keyboard rows, and top global weak dictionary words.
+
+### Security
+- Enforced strict allowlist validation for `settings.lang` in `background.js` (`VALID_LANGS`, requires unlocked vault).
+- All localized text continues to render exclusively via `textContent` / `createTextNode` (zero `innerHTML`, zero CSP relaxation, zero external dependencies).
+- Added i18n unit & security regression tests (105 total passing tests across all 4 suites).
 
 ## [1.3.2] - 2026-12-12
 
@@ -50,4 +62,4 @@ All notable security and functional changes to **Secure Vault (خزنتي)** are
 
 ## [1.0.0] - 2026-12-12
 
-- Initial release of Secure Vault (خزنتي): AES-256-GCM + PBKDF2-SHA256 (600k), local autofill, CSV import/export, encrypted backups, and password generator.
+- Initial release of Secure Vault: AES-256-GCM + PBKDF2-SHA256 (600k), local autofill, CSV import/export, encrypted backups, and password generator.

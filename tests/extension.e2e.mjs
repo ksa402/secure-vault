@@ -86,7 +86,7 @@ try {
     for (const cand of ids) {
       const c = await open(`chrome-extension://${cand}/manager.html`);
       const title = await ev(c, 'document.title').catch(() => '');
-      if (/خزنتي/.test(title)) { id = cand; mgr = c; break; }
+      if (/Secure Vault|خزنتي/.test(title)) { id = cand; mgr = c; break; }
       c.close();
     }
   }
@@ -96,7 +96,7 @@ try {
   // ---- manager page under the real CSP ----
   let text = '';
   for (let i = 0; i < 40 && !text; i++) { text = await ev(mgr, `document.getElementById('app')?.innerText || ''`).catch(() => ''); if (!text) await sleep(250); }
-  check('manager.html renders under the new CSP', /إنشاء خزنتك/.test(text), text.slice(0, 40).replace(/\n/g, ' '));
+  check('manager.html renders under the new CSP', /Create Your Vault|إنشاء خزنتك/.test(text), text.slice(0, 40).replace(/\n/g, ' '));
   const cssOk = await ev(mgr, `getComputedStyle(document.body).backgroundColor`);
   check('app.css applies (style-src self)', cssOk !== 'rgba(0, 0, 0, 0)', cssOk);
   const send = (m) => ev(mgr, `chrome.runtime.sendMessage(${JSON.stringify(m)})`);

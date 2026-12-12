@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "Gestor de contraseñas 100 % local y sin conexión: AES-256-GCM + PBKDF2, autocompletado seguro y copias cifradas."
+  },
+  "cmdFill": {
+    "message": "Mostrar cuentas guardadas para este sitio"
+  }
+}

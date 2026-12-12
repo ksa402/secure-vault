@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "Pengelola kata sandi 100% lokal & luring: AES-256-GCM + PBKDF2, isi otomatis aman, dan cadangan terenkripsi."
+  },
+  "cmdFill": {
+    "message": "Tampilkan akun tersimpan untuk situs ini"
+  }
+}

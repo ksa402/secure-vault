@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "مدیر رمز عبور کاملاً محلی و آفلاین: رمزنگاری AES-256-GCM + PBKDF2، تکمیل خودکار امن و پشتیبان رمزنگاری‌شده."
+  },
+  "cmdFill": {
+    "message": "نمایش حساب‌های ذخیره‌شده برای این سایت"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "Gestore di password 100% locale e offline: AES-256-GCM + PBKDF2, riempimento sicuro e backup cifrati."
+  },
+  "cmdFill": {
+    "message": "Mostra gli account salvati per questo sito"
+  }
+}

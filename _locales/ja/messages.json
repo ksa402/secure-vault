@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "完全ローカル・オフラインのパスワードマネージャー：AES-256-GCM + PBKDF2 暗号化、安全な自動入力、暗号化バックアップ。"
+  },
+  "cmdFill": {
+    "message": "現在のサイトに保存されたアカウントを表示"
+  }
+}

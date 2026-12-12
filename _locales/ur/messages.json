@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "مکمل طور پر مقامی اور آف لائن پاس ورڈ مینیجر: AES-256-GCM + PBKDF2 انکرپشن، محفوظ آٹو فل اور انکرپٹڈ بیک اپ۔"
+  },
+  "cmdFill": {
+    "message": "موجودہ سائٹ کے محفوظ کردہ اکاؤنٹس دکھائیں"
+  }
+}

@@ -256,7 +256,7 @@ await test('1.3.0 throttle: wrong-password count survives a browser restart', as
   await chrome.storage.session.clear(); // browser restart wipes session storage
   const r = await app({ type: 'app:unlock', password: MASTER });
   assert.equal(r.ok, false);
-  assert.match(r.error, /انتظر/);
+  assert.match(r.error, /wait|انتظر/i);
   await resetThrottle();
   assert.ok((await app({ type: 'app:unlock', password: MASTER })).ok);
 });
@@ -313,6 +313,22 @@ await test('1.3.0 settings: a non-number cannot switch the auto-lock off', async
   for (const v of [null, '', false, '0']) {
     assert.ok((await app({ type: 'app:setSettings', settings: { autoLockMinutes: v } })).ok);
     assert.equal((await app({ type: 'app:status' })).settings.autoLockMinutes, 15, `value ${JSON.stringify(v)}`);
+  }
+});
+
+await test('1.4.0 i18n security: settings.lang enforces strict allowlist and global keyboard walks are refused', async () => {
+  await ensureUnlocked();
+  for (const bad of ['../../etc/passwd', '<script>', 'xx', null, 123, '__proto__']) {
+    assert.ok((await app({ type: 'app:setSettings', settings: { lang: bad } })).ok);
+    assert.equal((await app({ type: 'app:status' })).settings.lang, 'auto', `accepted invalid lang ${JSON.stringify(bad)}`);
+  }
+  assert.ok((await app({ type: 'app:setSettings', settings: { lang: 'ja' } })).ok);
+  assert.equal((await app({ type: 'app:status' })).settings.lang, 'ja');
+  assert.equal((await page('https://www.google.com/', { type: 'page:matches' })).lang, 'ja');
+  assert.ok((await app({ type: 'app:setSettings', settings: { lang: 'auto' } })).ok);
+  // Russian keyboard rows & column walks refused
+  for (const pw of ['йцукенгшщзхъ', '1йфя2цыч3увс4кам', 'пароль123456!']) {
+    assert.equal(assessMaster(pw).ok, false, `accepted weak global password ${pw}`);
   }
 });
 

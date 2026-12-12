@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Secure Vault"
+  },
+  "extShortName": {
+    "message": "Secure Vault"
+  },
+  "extDesc": {
+    "message": "100% लोकल ऑफ़लाइन पासवर्ड मैनेजर: AES-256-GCM + PBKDF2 एन्क्रिप्शन, सुरक्षित ऑटोफ़िल और एन्क्रिप्टेड बैकअप।"
+  },
+  "cmdFill": {
+    "message": "वर्तमान साइट के सहेजे गए खाते दिखाएं"
+  }
+}
